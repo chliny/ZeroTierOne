@@ -720,17 +720,17 @@ void resetPeerPathsInAllScopes(const SharedPtr<Peer>& p, void* tptr, int64_t now
 
 unsigned int Node::resetPeerPaths(void* tptr, int64_t now)
 {
-	// Leaf peers only. Root/planet paths carry relayed traffic, so deactivating them would drop the
-	// very fallback this reset depends on; the peer that has to be dialed after a handover is a leaf.
+	// Every cached peer path may have been learned on the retired underlay: leaf paths carry direct
+	// traffic, while root/moon paths carry relayed traffic and are also the dial target when the
+	// host is a self-hosted root. Reset them all rather than leaving a stale root path preferred for
+	// minutes. With no paths left, the core immediately re-contacts each root's stable endpoints; a
+	// still-valid path answers the ECHO and stays available.
 	ZT_PeerList* pl = peers();
 	if (! pl) {
 		return 0;
 	}
 	unsigned int resetPeers = 0;
 	for (unsigned long i = 0; i < pl->peerCount; ++i) {
-		if (pl->peers[i].role != ZT_PEER_ROLE_LEAF) {
-			continue;
-		}
 		SharedPtr<Peer> p = RR->topology->getPeerNoCache(Address(pl->peers[i].address));
 		if (! p) {
 			continue;
